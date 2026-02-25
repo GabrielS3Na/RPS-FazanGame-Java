@@ -11,8 +11,8 @@ import java.util.stream.Collectors;
 public class FazanGame {
     private final Scanner scanner;
     private final Random random = new Random();
-    private final boolean playerWonRPS;
 
+    private boolean isComputerSayingAlphabet;
     private Set<String> dictionary = new HashSet<>();
     private final Set<String> usedWords = new HashSet<>();
 
@@ -24,7 +24,7 @@ public class FazanGame {
     private volatile char currentLetter = 'a';
 
     public FazanGame(boolean playerWonRPS, Scanner scanner) {
-        this.playerWonRPS = playerWonRPS;
+        this.isComputerSayingAlphabet = playerWonRPS;
         this.scanner = scanner;
         loadDictionary();
     }
@@ -49,7 +49,7 @@ public class FazanGame {
         String startingLetter;
         boolean isPlayerTurn;
 
-        if (playerWonRPS) {
+        if (isComputerSayingAlphabet) {
             startingLetter = computerLetter();
             isPlayerTurn = true;
         } else {
@@ -57,22 +57,29 @@ public class FazanGame {
             isPlayerTurn = false;
         }
 
-        runGameLoop(startingLetter, isPlayerTurn);
+       boolean playerLostRound = runGameLoop(startingLetter, isPlayerTurn);
+
+        if (playerLostRound) {
+            playerFazanIndex++;
+            isComputerSayingAlphabet = false;
+        }else {
+            computerFazanIndex++;
+            isComputerSayingAlphabet = true;
+        }
     }
-    private void runGameLoop(String nextPrefix, boolean isPlayerTurn) {
+
+    private boolean runGameLoop(String nextPrefix, boolean isPlayerTurn) {
         System.out.println("Runda incepe cu litera: " + nextPrefix.toUpperCase());
 
         while (true){
             if (isPlayerTurn) {
                 if (!hasAvailableMoves(nextPrefix)){
                     System.out.println("Nu exista cuvinte care incep cu '" + nextPrefix + "'. Ai primit o litera");
-                    playerFazanIndex++;
-                    break;
+                    return true;
                 }
                 String word = getPlayerInput(nextPrefix);
                 if (word == null){
-                    playerFazanIndex++;
-                    break;
+                    return true;
                 }
                 usedWords.add(word);
                 nextPrefix = word.substring(word.length() - 2);
@@ -80,8 +87,7 @@ public class FazanGame {
                 String word = getComputerResponse(nextPrefix);
                 if (word == null){
                     System.out.println("M-ai inchis. Nu mai am cuvinte.");
-                    computerFazanIndex++;
-                    break;
+                    return false;
                 }
                 System.out.println("Computerul zice: " + word.toUpperCase());
                 usedWords.add(word);
@@ -137,11 +143,13 @@ public class FazanGame {
             try{
                 Thread.sleep(1000);
             }catch (InterruptedException e){
-                Thread.currentThread().interrupt();
                 break;
             }
-            c++;
-            if (c > 'z') c='a';
+            if (c == 'z'){
+                c='a';
+                }else{
+                c++;
+            }
             }
         });
         thread.start();
@@ -166,7 +174,11 @@ public class FazanGame {
         System.out.println("***");
         System.out.println("La ce litera ai ajuns?");
         String input = scanner.nextLine().trim().toLowerCase();
-        return input.isEmpty() ? "a" : input.substring(0,1);
+       if (input.isEmpty()){
+           return "a";
+       }else {
+           return input.substring(0,1);
+       }
     }
 
     private void displayScores(){
